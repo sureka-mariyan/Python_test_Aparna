@@ -1,7 +1,6 @@
 import pytest
 import requests
 import urllib3
-from playwright.sync_api import sync_playwright
 from utils.excel_rewrite import read_excel
 from utils.csv_reader import read_csv
 from utils.json_reader import read_json
@@ -30,20 +29,20 @@ def api_client():
     return ApiClient()
 
 # ── Fixture for Employee API tests ───────────────────────────────────────────
-# scope="session" means one Playwright instance is shared across ALL scenarios,
-# avoiding the overhead of launching/disposing for each individual test.
+# Uses the `playwright` fixture already provided by pytest-playwright plugin
+# (scope="session") so we don't create a second conflicting event loop.
+# ignore_https_errors=True handles macOS SSL cert issues.
 @pytest.fixture(scope="session")
-def api_context():
-    with sync_playwright() as p:
-        request = p.request.new_context(
-            base_url="https://jsonplaceholder.typicode.com",
-            ignore_https_errors=True,
-            extra_http_headers={
-                "Content-Type": "application/json",
-                "Accept": "application/json"
-            }
-        )
-        yield request
-        request.dispose()
+def api_context(playwright):
+    request = playwright.request.new_context(
+        base_url="https://jsonplaceholder.typicode.com",
+        ignore_https_errors=True,
+        extra_http_headers={
+            "Content-Type": "application/json",
+            "Accept": "application/json"
+        }
+    )
+    yield request
+    request.dispose()
 
 
